@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "500466448147",
+    "project_id": "wildanimaldetection-19b15",
+    "storage_bucket": "wildanimaldetection-19b15.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:500466448147:android:49286342ea2394f903cce6",
+        "android_client_info": {
+          "package_name": "com.wild.animals.wild_animal_detection"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA-BiBQH33GpR2naFHdTgK4eorEOe6sfg0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
