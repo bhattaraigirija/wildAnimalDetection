@@ -1,209 +1,152 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
-class DetectionReport extends StatelessWidget {
+class DetectionReport extends StatefulWidget {
   const DetectionReport({super.key});
+
+  @override
+  State<DetectionReport> createState() => _DetectionReportState();
+}
+
+class _DetectionReportState extends State<DetectionReport> {
+  bool isLoading = true;
+  bool hasError = false;
+  List<dynamic> detections = [];
+  Map<String, int> animalCount = {};
+
+  @override
+  void initState() {
+    super.initState();
+    fetchDetectionReport();
+  }
+
+  Future<void> fetchDetectionReport() async {
+    const String apiUrl = "https://backend-1-rrhp.onrender.com/api/get_detections";
+
+    try {
+      final response = await http.get(Uri.parse(apiUrl));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+
+        if (data is List) {
+          // Count detections per animal
+          Map<String, int> countMap = {};
+          for (var item in data) {
+            String animal = item["animal"] ?? "Unknown";
+            countMap[animal] = (countMap[animal] ?? 0) + 1;
+          }
+
+          setState(() {
+            detections = data;
+            animalCount = countMap;
+            isLoading = false;
+          });
+        } else {
+          throw Exception("Unexpected response format");
+        }
+      } else {
+        throw Exception("Failed to load detections");
+      }
+    } catch (e) {
+      setState(() {
+        isLoading = false;
+        hasError = true;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Detection Report",style: TextStyle(
-            fontWeight: FontWeight.bold, color: Colors.white, fontSize: 24.0),
+        title: const Text(
+          'Detection Report',
+          style: TextStyle(
+              fontWeight: FontWeight.bold, color: Colors.white, fontSize: 24.0),
         ),
-        backgroundColor: Colors.deepPurple,
+        backgroundColor: Colors.redAccent,
       ),
-      body: SingleChildScrollView(
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : hasError
+          ? const Center(child: Text("Failed to load data"))
+          : Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              "📊 Summary Report",
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Summary Cards
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildSummaryCard("Total Detections", "128"),
-                _buildSummaryCard("False Alerts", "6"),
-                _buildSummaryCard("Active Cameras", "14"),
-              ],
-            ),
-            const SizedBox(height: 20),
-
-            const Text(
-              "📅 Monthly Overview",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 10),
-
-            // Static Report Table
-            _buildMonthlyTable(),
-            const SizedBox(height: 20),
-
-            const Text(
-              "🐾 Top Detected Animals",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 10),
-
-            // Static List of top detections
-            _buildAnimalList(),
-            const SizedBox(height: 20),
-
-            const Text(
-              "🕒 Recent Detection Logs",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 10),
-
-            _buildDetectionLogs(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSummaryCard(String title, String value) {
-    return Expanded(
-      child: Card(
-        color: Colors.deepPurple.shade50,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        elevation: 2,
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.deepPurple,
+            // 🧮 Total Detections
+            Card(
+              color: Colors.blueAccent,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      "Total Detections",
+                      style: TextStyle(
+                          fontSize: 18,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      detections.length.toString(),
+                      style: const TextStyle(
+                          fontSize: 22,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(title, textAlign: TextAlign.center),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+            ),
+            const SizedBox(height: 20),
 
-  Widget _buildMonthlyTable() {
-    return Table(
-      border: TableBorder.all(color: Colors.grey.shade400),
-      columnWidths: const {
-        0: FlexColumnWidth(2),
-        1: FlexColumnWidth(1),
-        2: FlexColumnWidth(1),
-      },
-      children: const [
-        TableRow(
-          decoration: BoxDecoration(color: Color(0xFFEDE7F6)),
-          children: [
-            _TableCellText("Month"),
-            _TableCellText("Detections"),
-            _TableCellText("Alerts"),
+            const Text(
+              "Animal-wise Breakdown",
+              style: TextStyle(
+                  fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+
+            Expanded(
+              child: ListView.builder(
+                itemCount: animalCount.length,
+                itemBuilder: (context, index) {
+                  String animal = animalCount.keys.elementAt(index);
+                  int count = animalCount[animal]!;
+                  return Card(
+                    margin: const EdgeInsets.symmetric(vertical: 6),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: ListTile(
+                      leading: const Icon(Icons.pets,
+                          color: Colors.redAccent),
+                      title: Text(
+                        animal,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600),
+                      ),
+                      trailing: Text(
+                        count.toString(),
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ],
         ),
-        TableRow(children: [
-          _TableCellText("January"),
-          _TableCellText("18"),
-          _TableCellText("2"),
-        ]),
-        TableRow(children: [
-          _TableCellText("February"),
-          _TableCellText("23"),
-          _TableCellText("1"),
-        ]),
-        TableRow(children: [
-          _TableCellText("March"),
-          _TableCellText("17"),
-          _TableCellText("3"),
-        ]),
-        TableRow(children: [
-          _TableCellText("April"),
-          _TableCellText("31"),
-          _TableCellText("0"),
-        ]),
-        TableRow(children: [
-          _TableCellText("May"),
-          _TableCellText("39"),
-          _TableCellText("0"),
-        ]),
-      ],
-    );
-  }
-
-  Widget _buildAnimalList() {
-    final animals = [
-      {"name": "Elephant", "count": "45"},
-      {"name": "Tiger", "count": "32"},
-      {"name": "Deer", "count": "29"},
-      {"name": "Leopard", "count": "12"},
-      {"name": "Rhino", "count": "10"},
-    ];
-
-    return Column(
-      children: animals
-          .map(
-            (a) => Card(
-          elevation: 1,
-          child: ListTile(
-            leading: const Icon(Icons.pets, color: Colors.deepPurple),
-            title: Text(a["name"]!),
-            trailing: Text("${a["count"]} detections"),
-          ),
-        ),
-      )
-          .toList(),
-    );
-  }
-
-  Widget _buildDetectionLogs() {
-    final logs = [
-      "10:45 AM - Tiger detected near Sector 7",
-      "09:22 AM - Elephant detected at Zone 3",
-      "Yesterday - Deer movement in Sector 2",
-      "2 days ago - Leopard near river bank",
-    ];
-
-    return Column(
-      children: logs
-          .map(
-            (log) => Card(
-          child: ListTile(
-            leading: const Icon(Icons.notifications_active,
-                color: Colors.deepPurple),
-            title: Text(log),
-          ),
-        ),
-      )
-          .toList(),
-    );
-  }
-}
-
-class _TableCellText extends StatelessWidget {
-  final String text;
-  const _TableCellText(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(10.0),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 15),
       ),
     );
   }

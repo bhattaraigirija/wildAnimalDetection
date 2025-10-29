@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:wild_animal_detection/home.dart';
@@ -80,6 +81,15 @@ Future<void> _setupPushNotifications() async {
   // Get FCM token
   String? token = await messaging.getToken();
   print('✅ FCM Token: $token');
+  // Fluttertoast.showToast(
+  //     msg: "$token",
+  //     toastLength: Toast.LENGTH_SHORT,
+  //     gravity: ToastGravity.CENTER,
+  //     timeInSecForIosWeb: 10,
+  //     backgroundColor: Colors.red,
+  //     textColor: Colors.white,
+  //     fontSize: 16.0
+  // );
 
   if (token != null) {
     await _sendTokenToServer(token);
@@ -88,7 +98,8 @@ Future<void> _setupPushNotifications() async {
   // Handle token refresh
   FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
     print("🔄 Token refreshed: $newToken");
-    await _sendTokenToServer(newToken);
+
+    // await _sendTokenToServer(newToken);
   });
 }
 
